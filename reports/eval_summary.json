@@ -1,0 +1,96 @@
+{
+  "generated_at": "2026-12-15T10:13:29.472650+00:00",
+  "scoring_mode": "debiased_pairwise_judge",
+  "systems": [
+    {
+      "id": "gen1_1.5b_base",
+      "label": "1.5B Base",
+      "tier": "1.5b",
+      "avg_tps": 111.0,
+      "avg_ttft_ms": 62.9,
+      "peak_vram_mib": 1147,
+      "peak_vram_gb": 1.12,
+      "action_rate": 0.4286,
+      "cliche_free_rate": 1.0,
+      "lang_purity_rate": 1.0,
+      "heuristic_quality_score": 76.88,
+      "plot_quality_y": 50.0
+    },
+    {
+      "id": "gen2_1.5b_multilora",
+      "label": "1.5B Multi-LoRA (Stage 1)",
+      "tier": "1.5b",
+      "avg_tps": 78.1,
+      "avg_ttft_ms": 126.2,
+      "peak_vram_mib": 1319,
+      "peak_vram_gb": 1.29,
+      "action_rate": 0.4286,
+      "cliche_free_rate": 1.0,
+      "lang_purity_rate": 1.0,
+      "heuristic_quality_score": 75.94,
+      "plot_quality_y": 63.6
+    },
+    {
+      "id": "gen3_3b_base",
+      "label": "3B Base (q8_0 KV + FA)",
+      "tier": "3b",
+      "avg_tps": 67.7,
+      "avg_ttft_ms": 104.2,
+      "peak_vram_mib": 2055,
+      "peak_vram_gb": 2.01,
+      "action_rate": 0.7857,
+      "cliche_free_rate": 1.0,
+      "lang_purity_rate": 1.0,
+      "heuristic_quality_score": 93.44,
+      "plot_quality_y": 63.6
+    },
+    {
+      "id": "gen4_3b_tulga_best",
+      "label": "3B Tulga Best (Stage 3)",
+      "tier": "3b",
+      "avg_tps": 53.4,
+      "avg_ttft_ms": 173.7,
+      "peak_vram_mib": 2195,
+      "peak_vram_gb": 2.14,
+      "action_rate": 1.0,
+      "cliche_free_rate": 1.0,
+      "lang_purity_rate": 1.0,
+      "heuristic_quality_score": 100.0,
+      "plot_quality_y": 75.0
+    }
+  ],
+  "pairwise_judge": {
+    "gen2_vs_gen1": {
+      "n": 11,
+      "wins_a": 3,
+      "wins_b": 0,
+      "ties": 8,
+      "win_rate_a_pct": 63.6,
+      "position_consistency_rate": 0.6364
+    },
+    "gen3_vs_gen1": {
+      "n": 11,
+      "wins_a": 4,
+      "wins_b": 1,
+      "ties": 6,
+      "win_rate_a_pct": 63.6,
+      "position_consistency_rate": 0.7273
+    },
+    "gen4_vs_gen1": {
+      "n": 12,
+      "wins_a": 6,
+      "wins_b": 0,
+      "ties": 6,
+      "win_rate_a_pct": 75.0,
+      "position_consistency_rate": 0.6667
+    },
+    "gen4_vs_gen3": {
+      "n": 12,
+      "wins_a": 3,
+      "wins_b": 0,
+      "ties": 9,
+      "win_rate_a_pct": 62.5,
+      "position_consistency_rate": 0.75
+    }
+  }
+}

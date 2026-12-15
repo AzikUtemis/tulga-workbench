@@ -1,0 +1,474 @@
+{
+  "generated_at": "2026-12-12T11:35:53.526013+00:00",
+  "mode": "gemini",
+  "embedding_model": "gemini:gemini-embedding-001",
+  "dialogue_setup": {
+    "turns": 50,
+    "total_messages": 100,
+    "sliding_window_messages": 8,
+    "total_archived_episodes": 20,
+    "needles_total": 10,
+    "needles_monolingual": 5,
+    "needles_cross_lingual": 5
+  },
+  "strategies": {
+    "sliding_window": {
+      "overall": {
+        "n_queries": 10,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0,
+        "avg_latency_ms": 0.001,
+        "p95_latency_ms": 0.004
+      },
+      "monolingual": {
+        "n_queries": 5,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0,
+        "avg_latency_ms": 0.001,
+        "p95_latency_ms": 0.001
+      },
+      "cross_lingual": {
+        "n_queries": 5,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0,
+        "avg_latency_ms": 0.002,
+        "p95_latency_ms": 0.004
+      },
+      "per_query": [
+        {
+          "needle_id": "mono_1_teahouse",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": null,
+          "latency_ms": 0.001
+        },
+        {
+          "needle_id": "mono_2_heirloom_ring",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": null,
+          "latency_ms": 0.001
+        },
+        {
+          "needle_id": "mono_3_bounty",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": null,
+          "latency_ms": 0.001
+        },
+        {
+          "needle_id": "mono_4_oath_kz",
+          "category": "monolingual",
+          "pair": "KZ->KZ",
+          "rank": null,
+          "latency_ms": 0.001
+        },
+        {
+          "needle_id": "mono_5_scroll_kz",
+          "category": "monolingual",
+          "pair": "KZ->KZ",
+          "rank": null,
+          "latency_ms": 0.001
+        },
+        {
+          "needle_id": "xling_1_sword_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "latency_ms": 0.001
+        },
+        {
+          "needle_id": "xling_2_city_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "latency_ms": 0.004
+        },
+        {
+          "needle_id": "xling_3_allergy_ru2kz",
+          "category": "cross_lingual",
+          "pair": "RU->KZ",
+          "rank": null,
+          "latency_ms": 0.0
+        },
+        {
+          "needle_id": "xling_4_mentor_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "latency_ms": 0.0
+        },
+        {
+          "needle_id": "xling_5_password_ru2kz",
+          "category": "cross_lingual",
+          "pair": "RU->KZ",
+          "rank": null,
+          "latency_ms": 0.004
+        }
+      ]
+    },
+    "bm25_only": {
+      "overall": {
+        "n_queries": 10,
+        "recall_at_1": 0.2,
+        "recall_at_3": 0.5,
+        "mrr": 0.35,
+        "avg_latency_ms": 4.553,
+        "p95_latency_ms": 5.422
+      },
+      "monolingual": {
+        "n_queries": 5,
+        "recall_at_1": 0.2,
+        "recall_at_3": 0.8,
+        "mrr": 0.5,
+        "avg_latency_ms": 4.927,
+        "p95_latency_ms": 5.437
+      },
+      "cross_lingual": {
+        "n_queries": 5,
+        "recall_at_1": 0.2,
+        "recall_at_3": 0.2,
+        "mrr": 0.2,
+        "avg_latency_ms": 4.178,
+        "p95_latency_ms": 4.731
+      },
+      "per_query": [
+        {
+          "needle_id": "mono_1_teahouse",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": 1,
+          "top_ep_ids": [
+            2,
+            16,
+            12
+          ],
+          "latency_ms": 5.448
+        },
+        {
+          "needle_id": "mono_2_heirloom_ring",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": 2,
+          "top_ep_ids": [
+            20,
+            6,
+            7
+          ],
+          "latency_ms": 5.391
+        },
+        {
+          "needle_id": "mono_3_bounty",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": 2,
+          "top_ep_ids": [
+            2,
+            8,
+            13
+          ],
+          "latency_ms": 5.049
+        },
+        {
+          "needle_id": "mono_4_oath_kz",
+          "category": "monolingual",
+          "pair": "KZ->KZ",
+          "rank": 2,
+          "top_ep_ids": [
+            4,
+            11,
+            16
+          ],
+          "latency_ms": 3.744
+        },
+        {
+          "needle_id": "mono_5_scroll_kz",
+          "category": "monolingual",
+          "pair": "KZ->KZ",
+          "rank": null,
+          "top_ep_ids": [
+            1,
+            4,
+            11
+          ],
+          "latency_ms": 5.001
+        },
+        {
+          "needle_id": "xling_1_sword_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "top_ep_ids": [
+            16,
+            12,
+            4
+          ],
+          "latency_ms": 4.134
+        },
+        {
+          "needle_id": "xling_2_city_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "top_ep_ids": [
+            16,
+            2,
+            8
+          ],
+          "latency_ms": 3.826
+        },
+        {
+          "needle_id": "xling_3_allergy_ru2kz",
+          "category": "cross_lingual",
+          "pair": "RU->KZ",
+          "rank": 1,
+          "top_ep_ids": [
+            7,
+            11,
+            15
+          ],
+          "latency_ms": 4.859
+        },
+        {
+          "needle_id": "xling_4_mentor_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "top_ep_ids": [
+            16,
+            12,
+            4
+          ],
+          "latency_ms": 4.219
+        },
+        {
+          "needle_id": "xling_5_password_ru2kz",
+          "category": "cross_lingual",
+          "pair": "RU->KZ",
+          "rank": null,
+          "top_ep_ids": [
+            16,
+            12,
+            4
+          ],
+          "latency_ms": 3.854
+        }
+      ]
+    },
+    "hybrid_rrf": {
+      "overall": {
+        "n_queries": 10,
+        "recall_at_1": 0.8,
+        "recall_at_3": 0.9,
+        "mrr": 0.85,
+        "avg_latency_ms": 684.486,
+        "p95_latency_ms": 713.485
+      },
+      "monolingual": {
+        "n_queries": 5,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0,
+        "avg_latency_ms": 674.899,
+        "p95_latency_ms": 714.83
+      },
+      "cross_lingual": {
+        "n_queries": 5,
+        "recall_at_1": 0.6,
+        "recall_at_3": 0.8,
+        "mrr": 0.7,
+        "avg_latency_ms": 694.073,
+        "p95_latency_ms": 708.232
+      },
+      "per_query": [
+        {
+          "needle_id": "mono_1_teahouse",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": 1,
+          "top_ep_ids": [
+            2,
+            16,
+            12
+          ],
+          "diagnostics": {
+            "bm25_rank": 1,
+            "vec_rank": 1,
+            "vec_sim": 0.8309,
+            "rrf_score": 1.0,
+            "final_score": 0.6801
+          },
+          "latency_ms": 707.69
+        },
+        {
+          "needle_id": "mono_2_heirloom_ring",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": 1,
+          "top_ep_ids": [
+            6,
+            20,
+            7
+          ],
+          "diagnostics": {
+            "bm25_rank": 1,
+            "vec_rank": 1,
+            "vec_sim": 0.8356,
+            "rrf_score": 1.0,
+            "final_score": 0.6804
+          },
+          "latency_ms": 653.829
+        },
+        {
+          "needle_id": "mono_3_bounty",
+          "category": "monolingual",
+          "pair": "RU->RU",
+          "rank": 1,
+          "top_ep_ids": [
+            8,
+            2,
+            13
+          ],
+          "diagnostics": {
+            "bm25_rank": 1,
+            "vec_rank": 1,
+            "vec_sim": 0.812,
+            "rrf_score": 1.0,
+            "final_score": 0.6459
+          },
+          "latency_ms": 658.923
+        },
+        {
+          "needle_id": "mono_4_oath_kz",
+          "category": "monolingual",
+          "pair": "KZ->KZ",
+          "rank": 1,
+          "top_ep_ids": [
+            11,
+            4,
+            16
+          ],
+          "diagnostics": {
+            "bm25_rank": 1,
+            "vec_rank": 1,
+            "vec_sim": 0.8095,
+            "rrf_score": 1.0,
+            "final_score": 0.6824
+          },
+          "latency_ms": 637.44
+        },
+        {
+          "needle_id": "mono_5_scroll_kz",
+          "category": "monolingual",
+          "pair": "KZ->KZ",
+          "rank": 1,
+          "top_ep_ids": [
+            14,
+            1,
+            4
+          ],
+          "diagnostics": {
+            "bm25_rank": 1,
+            "vec_rank": 1,
+            "vec_sim": 0.8298,
+            "rrf_score": 1.0,
+            "final_score": 0.6513
+          },
+          "latency_ms": 716.615
+        },
+        {
+          "needle_id": "xling_1_sword_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": 2,
+          "top_ep_ids": [
+            16,
+            1,
+            12
+          ],
+          "diagnostics": {
+            "bm25_rank": null,
+            "vec_rank": 1,
+            "vec_sim": 0.7071,
+            "rrf_score": 0.5,
+            "final_score": 0.5151
+          },
+          "latency_ms": 660.776
+        },
+        {
+          "needle_id": "xling_2_city_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": null,
+          "top_ep_ids": [
+            16,
+            8,
+            10
+          ],
+          "diagnostics": {},
+          "latency_ms": 699.799
+        },
+        {
+          "needle_id": "xling_3_allergy_ru2kz",
+          "category": "cross_lingual",
+          "pair": "RU->KZ",
+          "rank": 1,
+          "top_ep_ids": [
+            7,
+            11,
+            15
+          ],
+          "diagnostics": {
+            "bm25_rank": 2,
+            "vec_rank": 1,
+            "vec_sim": 0.7995,
+            "rrf_score": 0.9919,
+            "final_score": 0.6773
+          },
+          "latency_ms": 702.524
+        },
+        {
+          "needle_id": "xling_4_mentor_kz2ru",
+          "category": "cross_lingual",
+          "pair": "KZ->RU",
+          "rank": 1,
+          "top_ep_ids": [
+            12,
+            16,
+            4
+          ],
+          "diagnostics": {
+            "bm25_rank": null,
+            "vec_rank": 1,
+            "vec_sim": 0.7359,
+            "rrf_score": 0.5,
+            "final_score": 0.5189
+          },
+          "latency_ms": 709.659
+        },
+        {
+          "needle_id": "xling_5_password_ru2kz",
+          "category": "cross_lingual",
+          "pair": "RU->KZ",
+          "rank": 1,
+          "top_ep_ids": [
+            16,
+            12,
+            4
+          ],
+          "diagnostics": {
+            "bm25_rank": null,
+            "vec_rank": 1,
+            "vec_sim": 0.8033,
+            "rrf_score": 0.5,
+            "final_score": 0.5343
+          },
+          "latency_ms": 697.609
+        }
+      ]
+    }
+  }
+}

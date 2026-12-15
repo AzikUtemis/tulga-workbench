@@ -1,0 +1,1 @@
+.\venv\Scripts\python.exe -m uvicorn app:app --reload --port 8000

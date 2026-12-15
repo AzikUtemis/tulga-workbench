@@ -1,0 +1,32 @@
+# Environment & Secrets
+.env
+.env.*
+
+# Python Virtual Environments & Caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local SQLite Databases & User Chat Logs
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+data/experience_dpo.jsonl
+data/stage3_distill/
+
+# Heavy Model Weights, LoRA Checkpoints & Native Binaries
+models_gguf/
+checkpoints/
+bin/
+*.gguf
+*.part
+*.zip
+
+# Editor Settings
+.vscode/
+.idea/
