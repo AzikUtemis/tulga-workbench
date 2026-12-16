@@ -4,38 +4,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tulga AI — Roleplay Workbench (Multi-LoRA + Sleep-Time Memory)</title>
-    <link rel="stylesheet" href="/static/style.css?v=8">
+    <title>Tulga AI — Dual-Tier Multi-LoRA Roleplay Workbench</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
         rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=11">
 </head>
 
 <body>
     <header class="app-header">
         <div class="logo-area">
-            <span class="status-dot"></span>
+            <span class="status-dot" aria-hidden="true"></span>
             <span class="brand-title">TULGA AI</span>
-            <span class="badge">MULTI-LORA + SLEEP-TIME MEMORY</span>
+            <span class="badge">DUAL-TIER MULTI-LORA · HYBRID MEMORY</span>
         </div>
         <div class="header-metrics">
-            <span class="stat-item">MODE: <strong id="headerModeText">MULTI-LORA (QWEN 1.5B)</strong></span>
-            <span class="stat-item">DEVICE: <strong id="headerDevice">…</strong></span>
-            <span class="stat-item">STATUS: <strong class="green-text">READY</strong></span>
+            <span class="stat-item">MODE <strong id="headerModeText">DUAL-TIER MULTI-LORA</strong></span>
+            <span class="stat-divider" aria-hidden="true"></span>
+            <span class="stat-item">DEVICE <strong id="headerDevice">…</strong></span>
+            <span class="stat-divider" aria-hidden="true"></span>
+            <span class="stat-item">STATUS <strong class="ready-text">READY</strong></span>
         </div>
     </header>
 
     <div class="workspace-grid">
         <!-- ================= ЛЕВАЯ ПАНЕЛЬ: ВКЛАДКИ (ЧАТЫ / НАСТРОЙКИ) ================= -->
         <aside class="panel config-panel">
-            <div class="left-panel-tabs">
-                <button type="button" class="ltab-btn active" data-ltab="chatsTab">💬 Чаты</button>
-                <button type="button" class="ltab-btn" data-ltab="settingsTab">⚙️ Настройки</button>
+            <div class="left-panel-tabs-wrap">
+                <div class="left-panel-tabs">
+                    <button type="button" class="ltab-btn active" data-ltab="chatsTab">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <span>Чаты</span>
+                    </button>
+                    <button type="button" class="ltab-btn" data-ltab="settingsTab">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" x2="4" y1="21" y2="14"></line>
+                            <line x1="4" x2="4" y1="10" y2="3"></line>
+                            <line x1="12" x2="12" y1="21" y2="12"></line>
+                            <line x1="12" x2="12" y1="8" y2="3"></line>
+                            <line x1="20" x2="20" y1="21" y2="16"></line>
+                            <line x1="20" x2="20" y1="12" y2="3"></line>
+                            <line x1="2" x2="6" y1="14" y2="14"></line>
+                            <line x1="10" x2="14" y1="8" y2="8"></line>
+                            <line x1="18" x2="22" y1="16" y2="16"></line>
+                        </svg>
+                        <span>Настройки</span>
+                    </button>
+                </div>
             </div>
 
             <!-- ВКЛАДКА 1: СОХРАНЕННЫЕ ЧАТЫ (SQLITE) -->
             <div class="ltab-content active" id="chatsTab">
-                <button type="button" id="newChatBtn" class="btn-new-chat">+ Новый чат</button>
+                <button type="button" id="newChatBtn" class="btn-new-chat">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"></path>
+                        <path d="M12 5v14"></path>
+                    </svg>
+                    <span>Новый чат</span>
+                </button>
                 <div class="chats-list" id="chatListContainer">
                     <div class="chats-empty">Загрузка истории чатов...</div>
                 </div>
@@ -43,133 +73,239 @@
 
             <!-- ВКЛАДКА 2: НАСТРОЙКИ МОДЕЛИ, ПЕРСОНАЖА И API -->
             <div class="ltab-content" id="settingsTab">
-                <div class="panel-header">РЕЖИМ И МОДЕЛЬ</div>
+                <div class="settings-section">
+                    <div class="panel-section-title">Режим и движок</div>
 
-                <div class="form-group">
-                    <label for="generationModeSelect">Режим генерации ответа:</label>
-                    <select id="generationModeSelect" class="select-highlight">
-                        <option value="llama_multi_lora" selected>🚀 Multi-LoRA (Qwen 1.5B)</option>
-                        <option value="direct_cloud">🧠 Cloud API (Gemini Flash)</option>
-                        <option value="direct_qwen">⚡ PyTorch Qwen-0.5B</option>
-                        <option value="cascade">🎓 Демо-каскад (5 агентов)</option>
-                    </select>
-                    <span class="field-hint" id="modeHintText">Локальный C++ движок llama-server с горячим переключением 4 GGUF LoRA и кэшированием префикса.</span>
-                </div>
-
-                <!-- Селектор маршрутизатора LoRA (виден в режиме llama_multi_lora) -->
-                <div class="form-group" id="loraModeGroup">
-                    <label for="loraModeSelect">Маршрутизация LoRA (lora_mode):</label>
-                    <select id="loraModeSelect">
-                        <option value="auto" selected>🧭 Авто (RU/KZ/Эмоции/РП)</option>
-                        <option value="lora_ru_logic">🇷🇺 ru_logic (Логика RU)</option>
-                        <option value="lora_kz_native">🇰🇿 kz_native (Казахский KZ)</option>
-                        <option value="lora_psyche">🧠 psyche (Психология)</option>
-                        <option value="lora_anime_rp">⚔️ anime_rp (Ролеплей)</option>
-                        <option value="base_only">⬜ base_only (0 LoRA)</option>
-                    </select>
-                </div>
-
-                <!-- Dynamic Persona Profiler -->
-                <div class="panel-header sub-header">DYNAMIC PERSONA PROFILER</div>
-
-                <div class="profiler-card">
                     <div class="form-group">
-                        <label for="charNameInput">Имя персонажа:</label>
-                        <input type="text" id="charNameInput" placeholder="Например: Лорд Зуко">
+                        <label for="generationModeSelect">Режим генерации ответа</label>
+                        <select id="generationModeSelect" class="select-highlight">
+                            <option value="llama_multi_lora" id="optLlamaMultiLora" selected>Dual-Tier Multi-LoRA (Qwen2.5)</option>
+                            <option value="direct_cloud">Cloud API (Gemini Flash)</option>
+                            <option value="direct_qwen">PyTorch Qwen-0.5B</option>
+                            <option value="cascade">Демо-каскад (5 агентов)</option>
+                        </select>
+                        <span class="field-hint" id="modeHintText">Локальный C++ движок llama-server с ML-маршрутизацией GGUF LoRA, q8_0 KV-Cache и кэшированием префикса.</span>
                     </div>
-                    <div class="form-group">
-                        <label for="charUniverseInput">Вселенная / Тайтл:</label>
-                        <input type="text" id="charUniverseInput" placeholder="Например: Аватар">
+
+                    <!-- Селектор маршрутизатора LoRA (виден в режиме llama_multi_lora) -->
+                    <div class="form-group" id="loraModeGroup">
+                        <label for="loraModeSelect">Маршрутизация LoRA</label>
+                        <select id="loraModeSelect">
+                            <option value="auto" selected>Авто (ML-роутер интентов)</option>
+                            <option value="base_only">Чистая база (0.00 LoRA)</option>
+                        </select>
                     </div>
-                    <button type="button" id="generateProfileBtn" class="btn-profiler">⚡ Сгенерировать досье</button>
                 </div>
 
-                <div class="form-group">
-                    <label for="personaSelect">Или выберите базовый шаблон:</label>
-                    <select id="personaSelect">
-                        <option value="swordsman" selected>⚔️ Мечник (Рэн)</option>
-                        <option value="pirate">🏴‍☠️ Капитан пиратов (Торн)</option>
-                        <option value="scientist">🧪 Учёный-гений (Векс)</option>
-                        <option value="android">🤖 Кибер-андроид (KX-7)</option>
-                        <option value="custom">✨ Сгенерированное / Свое досье</option>
-                    </select>
-                </div>
+                <!-- Dynamic Persona Profiler (чистая секция без лишней вложенной рамки) -->
+                <div class="settings-section sub-divider">
+                    <div class="panel-section-title">Dynamic Persona Profiler</div>
 
-                <div class="form-group">
-                    <label for="systemPrompt">System Instruction (Личность):</label>
-                    <textarea id="systemPrompt" rows="4" placeholder="Характер, манера речи и правила отыгрыша персонажа..."></textarea>
-                    <span class="field-hint">Досье можно редактировать вручную перед отправкой сообщения.</span>
-                </div>
-
-                <!-- Gemini Cloud API -->
-                <div class="panel-header sub-header">GEMINI CLOUD API</div>
-
-                <div class="api-key-card">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label for="geminiApiKeyInput">Gemini API Key (опционально):</label>
-                        <div class="api-key-input-wrapper">
-                            <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... или команда curl" autocomplete="off">
-                            <button type="button" id="toggleApiKeyBtn" class="btn-api-toggle" title="Показать / скрыть ключ">👁️</button>
+                    <div class="profiler-fields">
+                        <div class="form-group">
+                            <label for="charNameInput">Имя персонажа</label>
+                            <input type="text" id="charNameInput" placeholder="Например: Принц Зуко">
                         </div>
-                        <span class="field-hint">Ключ хранится локально (localStorage). Используется для Sleep-Time памяти, эталонов DPO, Cloud API и досье.</span>
+                        <div class="form-group">
+                            <label for="charUniverseInput">Вселенная / Тайтл</label>
+                            <input type="text" id="charUniverseInput" placeholder="Например: Аватар">
+                        </div>
+                        <button type="button" id="generateProfileBtn" class="btn-profiler">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+                                <path d="M20 3v4"></path>
+                                <path d="M22 5h-4"></path>
+                            </svg>
+                            <span>Сгенерировать досье</span>
+                        </button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="personaSelect">Базовый архетип</label>
+                        <select id="personaSelect">
+                            <option value="swordsman" selected>Мечник (Рэн)</option>
+                            <option value="pirate">Капитан пиратов (Торн)</option>
+                            <option value="scientist">Учёный-гений (Векс)</option>
+                            <option value="android">Кибер-андроид (KX-7)</option>
+                            <option value="custom">Сгенерированное / Своё досье</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="systemPrompt">System Instruction (Личность)</label>
+                        <textarea id="systemPrompt" rows="4" placeholder="Характер, манера речи и правила отыгрыша персонажа..."></textarea>
+                        <span class="field-hint">Досье можно редактировать вручную перед отправкой сообщения.</span>
                     </div>
                 </div>
+
+                <!-- Компактный сворачиваемый блок Gemini Cloud API (по умолчанию свёрнут) -->
+                <details class="api-details-card" id="geminiApiDetails">
+                    <summary class="api-details-summary">
+                        <span class="api-summary-title">
+                            <svg class="summary-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m9 18 6-6-6-6"></path>
+                            </svg>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path>
+                                <circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                            </svg>
+                            <span>Gemini Cloud API</span>
+                        </span>
+                        <span class="api-key-status" id="apiKeyStatusBadge">Не задан</span>
+                    </summary>
+                    <div class="api-details-body">
+                        <div class="form-group">
+                            <label for="geminiApiKeyInput">API Key (опционально)</label>
+                            <div class="api-key-input-wrapper">
+                                <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy... или вставьте curl" autocomplete="off">
+                                <button type="button" id="toggleApiKeyBtn" class="btn-api-toggle" title="Показать / скрыть ключ" aria-label="Показать или скрыть ключ">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </button>
+                            </div>
+                            <span class="field-hint">Хранится локально в браузере. Используется для Sleep-Time памяти, эталонов DPO, Cloud API и профилировщика.</span>
+                        </div>
+                    </div>
+                </details>
             </div>
         </aside>
 
-        <!-- ================= ЦЕНТРАЛЬНАЯ ПАНЕЛЬ: ДИАЛОГ И DPO ================= -->
+        <!-- ================= ЦЕНТРАЛЬНАЯ ПАНЕЛЬ: СЦЕНА ДИАЛОГА И DPO ================= -->
         <main class="panel chat-panel">
             <div class="panel-header chat-topbar">
                 <div class="chat-header-title">
                     <strong class="chat-char-name" id="activeChatCharName">Мечник Рэн</strong>
                     <span class="universe-pill hidden" id="activeChatUniverse"></span>
-                    <span class="active-model-pill" id="activeModelPill">🚀 Multi-LoRA: Qwen2.5-1.5B</span>
+                    <span class="active-model-pill" id="activeModelPill">Dual-Tier Multi-LoRA</span>
                 </div>
                 <div class="chat-header-actions">
-                    <button type="button" id="cloneActiveChatBtn" class="btn-ghost-border" disabled title="Клонировать текущий чат для теста другой модели">📋 Клонировать чат</button>
-                    <button type="button" id="clearChatBtn" class="btn-ghost">+ Новый</button>
+                    <button type="button" id="cloneActiveChatBtn" class="btn-ghost-border" disabled title="Клонировать текущий чат для теста другой модели">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                        </svg>
+                        <span>Клонировать</span>
+                    </button>
+                    <button type="button" id="clearChatBtn" class="btn-ghost">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"></path>
+                            <path d="M12 5v14"></path>
+                        </svg>
+                        <span>Новый</span>
+                    </button>
                 </div>
             </div>
 
-            <!-- Окно сообщений -->
-            <div class="messages-container" id="messagesContainer">
-                <div class="msg system-msg">
-                    <div class="msg-content">
-                        Готов к диалогу. При первом сообщении чат автоматически сохранится в базу SQLite с подключением <strong>Multi-LoRA</strong> и <strong>Sleep-Time</strong> памяти.
+            <!-- Центральная сцена: Hero Empty State ИЛИ лента сообщений -->
+            <div class="chat-stage">
+                <!-- Центрированный Hero Empty State (виден пока в чате нет сообщений) -->
+                <div class="hero-empty-state" id="heroEmptyState">
+                    <div class="hero-identity">
+                        <div class="hero-monogram" id="heroMonogram">МР</div>
+                        <h1 class="hero-title" id="heroCharTitle">Мечник Рэн</h1>
+                        <p class="hero-subtitle">
+                            Готов к диалогу · <span class="hero-pill">Multi-LoRA</span> + <span class="hero-pill">Sleep-Time Memory</span> · автосохранение в SQLite
+                        </p>
+                    </div>
+
+                    <!-- Сетка 2x2 из стеклянных стартовых карточек -->
+                    <div class="quick-prompts-grid" id="quickPromptsBar">
+                        <button type="button" class="quick-chip" data-prompt="Привет! Кто ты такой и какова твоя история?">
+                            <span class="quick-chip-icon">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
+                                </svg>
+                            </span>
+                            <span class="quick-chip-body">
+                                <span class="quick-chip-title">Знакомство с образом</span>
+                                <span class="quick-chip-desc">Узнать характер, прошлое и мотивацию героя</span>
+                            </span>
+                        </button>
+
+                        <button type="button" class="quick-chip" data-prompt="Сразись со мной! Проверим, чего стоят твои слова на деле.">
+                            <span class="quick-chip-icon">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline>
+                                    <line x1="13" x2="19" y1="19" y2="13"></line>
+                                    <line x1="16" x2="20" y1="16" y2="20"></line>
+                                    <line x1="19" x2="21" y1="21" y2="19"></line>
+                                    <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline>
+                                    <line x1="5" x2="9" y1="14" y2="18"></line>
+                                    <line x1="7" x2="4" y1="17" y2="20"></line>
+                                    <line x1="3" x2="5" y1="19" y2="21"></line>
+                                </svg>
+                            </span>
+                            <span class="quick-chip-body">
+                                <span class="quick-chip-title">Драматический вызов</span>
+                                <span class="quick-chip-desc">Проверить актёрский отыгрыш и *действия*</span>
+                            </span>
+                        </button>
+
+                        <button type="button" class="quick-chip" data-prompt="Объясни пошагово логику и стратегию твоего главного решения.">
+                            <span class="quick-chip-icon">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="6" x2="6" y1="3" y2="15"></line>
+                                    <circle cx="18" cy="6" r="3"></circle>
+                                    <circle cx="6" cy="18" r="3"></circle>
+                                    <path d="M18 9a9 9 0 0 1-9 9"></path>
+                                </svg>
+                            </span>
+                            <span class="quick-chip-body">
+                                <span class="quick-chip-title">Логика и стратегия (RU)</span>
+                                <span class="quick-chip-desc">Аналитический запрос через ML-маршрутизатор</span>
+                            </span>
+                        </button>
+
+                        <button type="button" class="quick-chip" data-prompt="Сәлем! Жүрегіңдегі қорқыныш пен намыс туралы шыныңды айтшы.">
+                            <span class="quick-chip-icon">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                                    <path d="M2 12h20"></path>
+                                </svg>
+                            </span>
+                            <span class="quick-chip-body">
+                                <span class="quick-chip-title">Қазақша диалог (KZ)</span>
+                                <span class="quick-chip-desc">Переключение роутера на казахский LoRA-адаптер</span>
+                            </span>
+                        </button>
                     </div>
                 </div>
+
+                <!-- Окно сообщений (появляется при первом сообщении) -->
+                <div class="messages-container hidden" id="messagesContainer"></div>
             </div>
 
-            <!-- Быстрые реплики -->
-            <div class="quick-prompts-bar">
-                <span class="quick-label">Реплики:</span>
-                <button class="quick-chip" data-prompt="Привет! Кто ты такой?">👋 Приветствие</button>
-                <button class="quick-chip" data-prompt="Сразись со мной! Мой клинок готов!">⚔️ Вызов на бой</button>
-                <button class="quick-chip" data-prompt="Тебе бывает страшно перед лицом гибели?">😨 О страхе</button>
-                <button class="quick-chip" data-prompt="Объясни пошагово логику твоего главного решения.">🧠 Логика (RU)</button>
-                <button class="quick-chip" data-prompt="Мне нужна твоя помощь в опасном деле!">🤝 Помощь</button>
-                <button class="quick-chip" data-prompt="Менімен жекпе-жекке шығасың ба?">🇰🇿 Шайқас (KZ)</button>
-                <button class="quick-chip" data-prompt="Жүрегіңдегі қорқыныш пен сенім туралы айтшы">🇰🇿 Сезім (KZ)</button>
-            </div>
-
-            <div class="prompt-bar">
-                <textarea id="promptInput"
-                    placeholder="Введите реплику для персонажа... (Enter — отправить, Shift+Enter — новая строка)"></textarea>
-                <button id="sendBtn" class="btn-primary">Отправить</button>
+            <!-- Парящий композер (Floating Composer, max-width 820px) -->
+            <div class="composer-outer">
+                <div class="prompt-bar">
+                    <textarea id="promptInput" rows="1"
+                        placeholder="Напишите реплику персонажу… (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+                    <button type="button" id="sendBtn" class="btn-primary btn-send-floating" title="Отправить (Enter)" aria-label="Отправить">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 12 7-7 7 7"></path>
+                            <path d="M12 19V5"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
         </main>
 
-        <!-- ================= ПРАВАЯ ПАНЕЛЬ: ТЕЛЕМЕТРИЯ + ПАМЯТЬ SLEEP-TIME ================= -->
+        <!-- ================= ПРАВАЯ ПАНЕЛЬ: ЕДИНАЯ ПАНЕЛЬ ТЕЛЕМЕТРИИ И ПАМЯТИ ================= -->
         <aside class="panel telemetry-panel">
-            <div class="right-panel-tabs">
-                <button type="button" class="rtab-btn active" data-tab="telemetryTab">📊 Телеметрия и Память</button>
-                <button type="button" class="rtab-btn" data-tab="agentsTab" id="agentsTabBtn">
-                    🤖 Каскад / Токены <span class="tab-dot" id="agentTabDot"></span>
-                </button>
+            <div class="panel-header telemetry-topbar">
+                <span class="panel-header-label">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path>
+                    </svg>
+                    <span>ТЕЛЕМЕТРИЯ И ПАМЯТЬ</span>
+                </span>
+                <span class="tier-indicator-pill" id="tierIndicatorPill">AUTO TIER</span>
             </div>
 
-            <!-- ВКЛАДКА 1: ТЕЛЕМЕТРИЯ + MULTI-LORA + SLEEP-TIME ПАМЯТЬ -->
-            <div class="rtab-content active" id="telemetryTab">
+            <div class="telemetry-content" id="telemetryTab">
                 <div class="metric-row-2">
                     <div class="metric-card">
                         <div class="metric-label">SPEED (TPS)</div>
@@ -192,49 +328,43 @@
                     </div>
                 </div>
 
-                <!-- Блок активных весов Multi-LoRA -->
+                <!-- Блок активных весов Multi-LoRA (динамический рендер адаптеров текущего тира) -->
                 <div class="lora-weights-card">
                     <div class="sidebar-sec-header">
                         <span>АКТИВНЫЕ ВЕСА MULTI-LORA</span>
                         <span class="lora-route-tag" id="loraRouteTag">auto</span>
                     </div>
                     <div class="lora-base-row">
-                        <span class="lora-base-name">Base Qwen (W₀)</span>
+                        <span class="lora-base-name" id="loraBaseModelLabel">Base Qwen (W₀)</span>
                         <div class="lora-bar-bg"><div class="lora-bar-fill fill-base" style="width: 100%;"></div></div>
                         <span class="lora-base-val">1.00</span>
                     </div>
                     <div class="lora-deltas-header">LoRA Deltas (W = W₀ + Σ λᵢ·ΔWᵢ)</div>
-                    <div class="lora-bars-list">
-                        <div class="lora-row">
-                            <span class="lora-name">ru_logic</span>
-                            <div class="lora-bar-bg"><div class="lora-bar-fill fill-cyan" id="barRuLogic" style="width: 0%;"></div></div>
-                            <span class="lora-val" id="valRuLogic">0.00</span>
-                        </div>
-                        <div class="lora-row">
-                            <span class="lora-name">kz_native</span>
-                            <div class="lora-bar-bg"><div class="lora-bar-fill fill-green" id="barKzNative" style="width: 0%;"></div></div>
-                            <span class="lora-val" id="valKzNative">0.00</span>
-                        </div>
-                        <div class="lora-row">
-                            <span class="lora-name">psyche</span>
-                            <div class="lora-bar-bg"><div class="lora-bar-fill fill-purple" id="barPsyche" style="width: 0%;"></div></div>
-                            <span class="lora-val" id="valPsyche">0.00</span>
-                        </div>
-                        <div class="lora-row">
-                            <span class="lora-name">anime_rp</span>
-                            <div class="lora-bar-bg"><div class="lora-bar-fill fill-amber" id="barAnimeRp" style="width: 0%;"></div></div>
-                            <span class="lora-val" id="valAnimeRp">0.00</span>
-                        </div>
-                    </div>
+                    <div class="lora-bars-list" id="loraBarsList"></div>
                 </div>
 
                 <!-- Инспектор памяти Sleep-Time -->
                 <div class="memory-inspector-card">
                     <div class="memory-card-header">
-                        <span>🧠 Память личности (Sleep-Time)</span>
+                        <span class="memory-card-title">
+                            <svg class="sleep-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                                <path d="M19 3v4"></path>
+                                <path d="M21 5h-4"></path>
+                            </svg>
+                            <span>Память личности</span>
+                            <span class="sleep-badge">Sleep-Time</span>
+                        </span>
                         <div class="memory-header-tools">
-                            <span class="dpo-pill" id="dpoCounterBadge" title="Накоплено пар в data/experience_dpo.jsonl">DPO: 0</span>
-                            <button type="button" id="refreshMemoryBtn" class="btn-icon-mini" title="Обновить память из SQLite">🔄</button>
+                            <span class="dpo-pill" id="dpoCounterBadge" title="Накоплено пар DPO">DPO: 0</span>
+                            <button type="button" id="refreshMemoryBtn" class="btn-icon-mini" title="Обновить память из SQLite" aria-label="Обновить память">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                                    <path d="M21 3v5h-5"></path>
+                                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                                    <path d="M8 16H3v5"></path>
+                                </svg>
+                            </button>
                         </div>
                     </div>
 
@@ -243,7 +373,7 @@
                         <div class="mood-top-row">
                             <span class="mood-pill" id="memMoodValue">нейтральный</span>
                             <span class="stage-pill" id="memStageValue">знакомство</span>
-                            <span class="sarcasm-pill" id="memSarcasmBadge">без иронии</span>
+                            <span class="sarcasm-pill" id="memSarcasmBadge">прямой тон</span>
                         </div>
                         <div class="trust-row">
                             <span>Доверие</span>
@@ -259,113 +389,17 @@
                         <div class="mem-empty">Пока нет сохраненных эпизодов.</div>
                     </div>
 
-                    <!-- Рефлексии -->
-                    <div class="mem-sub-title">Рефлексии (каждые 10 реплик)</div>
-                    <div class="mem-list" id="memReflectionsList">
-                        <div class="mem-empty">Рефлексии появятся по мере развития диалога.</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ВКЛАДКА 2: КАСКАД (5 АГЕНТОВ) И ИНСПЕКТОР ТОКЕНОВ -->
-            <div class="rtab-content" id="agentsTab">
-                <div class="agent-monitor-sidebar">
-                    <div class="sidebar-sec-header">
-                        <span>КОНВЕЙЕР (5 АГЕНТОВ)</span>
-                        <span class="pipeline-state-pill" id="pipelineStatePill">Ожидание</span>
-                    </div>
-
-                    <div class="agent-vlist">
-                        <div class="agent-vitem" id="agentCard1">
-                            <span class="av-num">1</span>
-                            <div class="av-body">
-                                <div class="av-top">
-                                    <strong>Анализатор</strong>
-                                    <span class="av-status" id="agentStatus1">Ожидание</span>
-                                </div>
-                                <div class="av-sub" id="agentSub1">Язык (RU/KZ) · Интент · Тон</div>
-                            </div>
-                        </div>
-
-                        <div class="agent-vitem" id="agentCard2">
-                            <span class="av-num">2</span>
-                            <div class="av-body">
-                                <div class="av-top">
-                                    <strong>Сборщик роли</strong>
-                                    <span class="av-status" id="agentStatus2">Ожидание</span>
-                                </div>
-                                <div class="av-sub" id="agentSub2">Обогащение системного промпта</div>
-                            </div>
-                        </div>
-
-                        <div class="agent-vitem" id="agentCard3">
-                            <span class="av-num">3</span>
-                            <div class="av-body">
-                                <div class="av-top">
-                                    <strong>Генератор</strong>
-                                    <span class="av-status" id="agentStatus3">Ожидание</span>
-                                </div>
-                                <div class="av-sub" id="agentSub3">Синтез ответа нейросетью</div>
-                            </div>
-                        </div>
-
-                        <div class="agent-vitem" id="agentCard4">
-                            <span class="av-num">4</span>
-                            <div class="av-body">
-                                <div class="av-top">
-                                    <strong>Критик-Валидатор</strong>
-                                    <span class="av-status" id="agentStatus4">Ожидание</span>
-                                </div>
-                                <div class="av-sub" id="agentSub4">Проверка 5 метрик качества</div>
-                            </div>
-                        </div>
-
-                        <div class="agent-vitem" id="agentCard5">
-                            <span class="av-num">5</span>
-                            <div class="av-body">
-                                <div class="av-top">
-                                    <strong>Финальный выпуск</strong>
-                                    <span class="av-status" id="agentStatus5">Ожидание</span>
-                                </div>
-                                <div class="av-sub" id="agentSub5">Форматирование и отдача</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="critic-sidebar-box">
-                        <div class="critic-box-top">
-                            <span>ВЕРДИКТ КРИТИКА</span>
-                            <span class="critic-score-pill" id="criticScorePill">— %</span>
-                        </div>
-                        <div class="critic-verdict-msg" id="criticSummaryText">Запустите «Демо-каскад» для проверки моделей Критиком.</div>
-                        <div class="metrics-mini-grid">
-                            <div class="m-cell"><span>Связность</span><strong id="valCoherence">—</strong></div>
-                            <div class="m-cell"><span>Длина</span><strong id="valLength">—</strong></div>
-                            <div class="m-cell"><span>Без обрыва</span><strong id="valBoundary">—</strong></div>
-                            <div class="m-cell"><span>Алфавит</span><strong id="valAlphabet">—</strong></div>
-                            <div class="m-cell"><span>Токены</span><strong id="valConfidence">—</strong></div>
-                        </div>
-                    </div>
-
-                    <div class="sidebar-sec-header">
-                        <span>ЛОГ КАСКАДА (AUTO-FALLBACK)</span>
-                    </div>
-                    <div class="cascade-log-list" id="cascadeLogList">
-                        <div class="cascade-entry info">Выберите режим «Демо-каскад», чтобы увидеть перехват Char-LM ➔ Word-LM ➔ Qwen.</div>
-                    </div>
-
-                    <div class="sidebar-sec-header">
-                        <span>ИНСПЕКТОР ТОКЕНОВ</span>
-                    </div>
-                    <div class="tokens-inspector" id="tokensInspector">
-                        <span class="inspector-empty">Поток токенов и вероятностей появится здесь во время ответа...</span>
+                    <!-- Рефлексии (скрыты, пока список пуст) -->
+                    <div id="memReflectionsSection" class="mem-reflections-section hidden">
+                        <div class="mem-sub-title">Рефлексии</div>
+                        <div class="mem-list" id="memReflectionsList"></div>
                     </div>
                 </div>
             </div>
         </aside>
     </div>
 
-    <script src="/static/app.js?v=8"></script>
+    <script src="/static/app.js?v=11"></script>
 </body>
 
 </html>

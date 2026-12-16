@@ -1,13 +1,19 @@
-// Tulga AI Workbench — Этап 3B: Персистентные чаты (SQLite), Multi-LoRA, Память Sleep-Time и DPO
+// Tulga AI Workbench — Dual-Tier Multi-LoRA (1.5B / 3B), Hybrid Memory, Sleep-Time & DPO UI
 
 const sendBtn = document.getElementById('sendBtn');
 const promptInput = document.getElementById('promptInput');
 const messagesContainer = document.getElementById('messagesContainer');
-const tokensInspector = document.getElementById('tokensInspector');
+const quickPromptsBar = document.getElementById('quickPromptsBar');
+const heroEmptyState = document.getElementById('heroEmptyState');
+const heroMonogram = document.getElementById('heroMonogram');
+const heroCharTitle = document.getElementById('heroCharTitle');
+
 const tpsValue = document.getElementById('tpsValue');
 const ttftValue = document.getElementById('ttftValue');
+const tierIndicatorPill = document.getElementById('tierIndicatorPill');
 
 const generationModeSelect = document.getElementById('generationModeSelect');
+const optLlamaMultiLora = document.getElementById('optLlamaMultiLora');
 const modeHintText = document.getElementById('modeHintText');
 const headerModeText = document.getElementById('headerModeText');
 const activeModelPill = document.getElementById('activeModelPill');
@@ -15,6 +21,8 @@ const activeModelPill = document.getElementById('activeModelPill');
 const loraModeGroup = document.getElementById('loraModeGroup');
 const loraModeSelect = document.getElementById('loraModeSelect');
 const loraRouteTag = document.getElementById('loraRouteTag');
+const loraBaseModelLabel = document.getElementById('loraBaseModelLabel');
+const loraBarsList = document.getElementById('loraBarsList');
 
 const charNameInput = document.getElementById('charNameInput');
 const charUniverseInput = document.getElementById('charUniverseInput');
@@ -32,25 +40,12 @@ const chatListContainer = document.getElementById('chatListContainer');
 const activeChatCharName = document.getElementById('activeChatCharName');
 const activeChatUniverse = document.getElementById('activeChatUniverse');
 
-// Gemini API Key
+// Gemini API Key (<details>)
 const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
 const toggleApiKeyBtn = document.getElementById('toggleApiKeyBtn');
+const apiKeyStatusBadge = document.getElementById('apiKeyStatusBadge');
 
-// Правая панель: вкладки, Multi-LoRA веса, Память Sleep-Time и Каскад
-const rtabButtons = document.querySelectorAll('.rtab-btn');
-const rtabContents = document.querySelectorAll('.rtab-content');
-const agentTabDot = document.getElementById('agentTabDot');
-const pipelineStatePill = document.getElementById('pipelineStatePill');
-
-const barRuLogic = document.getElementById('barRuLogic');
-const valRuLogic = document.getElementById('valRuLogic');
-const barKzNative = document.getElementById('barKzNative');
-const valKzNative = document.getElementById('valKzNative');
-const barPsyche = document.getElementById('barPsyche');
-const valPsyche = document.getElementById('valPsyche');
-const barAnimeRp = document.getElementById('barAnimeRp');
-const valAnimeRp = document.getElementById('valAnimeRp');
-
+// Правая панель: Память Sleep-Time и DPO
 const dpoCounterBadge = document.getElementById('dpoCounterBadge');
 const refreshMemoryBtn = document.getElementById('refreshMemoryBtn');
 const memMoodValue = document.getElementById('memMoodValue');
@@ -60,24 +55,174 @@ const memTrustFill = document.getElementById('memTrustFill');
 const memTrustValue = document.getElementById('memTrustValue');
 const memSubtextNote = document.getElementById('memSubtextNote');
 const memEpisodesList = document.getElementById('memEpisodesList');
+const memReflectionsSection = document.getElementById('memReflectionsSection');
 const memReflectionsList = document.getElementById('memReflectionsList');
 
-const criticScorePill = document.getElementById('criticScorePill');
-const criticSummaryText = document.getElementById('criticSummaryText');
-const valCoherence = document.getElementById('valCoherence');
-const valLength = document.getElementById('valLength');
-const valBoundary = document.getElementById('valBoundary');
-const valAlphabet = document.getElementById('valAlphabet');
-const valConfidence = document.getElementById('valConfidence');
-const cascadeLogList = document.getElementById('cascadeLogList');
+// Мониторинг VRAM
+const vramFill = document.getElementById('vramFill');
+const vramText = document.getElementById('vramText');
+const vramDevice = document.getElementById('vramDevice');
+const vramDeviceName = document.getElementById('vramDeviceName');
+const headerDevice = document.getElementById('headerDevice');
 
-// Глобальное состояние активного чата
+// Глобальное состояние
 let activeChatId = null;
 let personaTemplates = {};
 let memoryRefreshTimer = null;
+let currentModelTier = null;       // '3b' | '1.5b' | null
+let currentLoadedAdapters = [];    // реальный список адаптеров активного тира от бэкенда
+let lastLoraWeights = {};
+
+const ADAPTER_OPTION_LABELS = {
+    lora_ru_acting_3b: 'RU · ru_acting_3b (Ролеплей RU)',
+    lora_kz_acting_3b: 'KZ · kz_acting_3b (Казахский KZ)',
+    lora_ru_logic: 'RU · ru_logic (Логика RU)',
+    lora_kz_native: 'KZ · kz_native (Казахский KZ)',
+    lora_psyche: 'psyche (Психология)',
+    lora_anime_rp: 'anime_rp (Ролеплей)'
+};
 
 // =============================================================================
-//               1. API KEY (LOCALSTORAGE) И ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+//          0. ВЕКТОРНЫЕ ИКОНКИ LUCIDE (INLINE SVG) И ФОРМАТТЕР ТЕКСТА
+// =============================================================================
+const LUCIDE_ICON_DEFS = {
+    eye: [
+        ['path', { d: 'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0' }],
+        ['circle', { cx: '12', cy: '12', r: '3' }]
+    ],
+    'eye-off': [
+        ['path', { d: 'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49' }],
+        ['path', { d: 'M14.084 14.158a3 3 0 0 1-4.242-4.242' }],
+        ['path', { d: 'M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143' }],
+        ['path', { d: 'm2 2 20 20' }]
+    ],
+    sparkles: [
+        ['path', { d: 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z' }],
+        ['path', { d: 'M20 3v4' }],
+        ['path', { d: 'M22 5h-4' }]
+    ],
+    loader: [
+        ['path', { d: 'M21 12a9 9 0 1 1-6.219-8.56' }]
+    ],
+    copy: [
+        ['rect', { width: '14', height: '14', x: '8', y: '8', rx: '2', ry: '2' }],
+        ['path', { d: 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2' }]
+    ],
+    'trash-2': [
+        ['path', { d: 'M3 6h18' }],
+        ['path', { d: 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6' }],
+        ['path', { d: 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2' }],
+        ['line', { x1: '10', x2: '10', y1: '11', y2: '17' }],
+        ['line', { x1: '14', x2: '14', y1: '11', y2: '17' }]
+    ],
+    'thumbs-up': [
+        ['path', { d: 'M7 10v12' }],
+        ['path', { d: 'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z' }]
+    ],
+    'thumbs-down': [
+        ['path', { d: 'M17 14V2' }],
+        ['path', { d: 'M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z' }]
+    ],
+    check: [
+        ['path', { d: 'M20 6 9 17l-5-5' }]
+    ]
+};
+
+function createLucideIcon(name, size = 15, extraClass = '') {
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    if (extraClass) {
+        svg.setAttribute('class', extraClass);
+    }
+
+    const shapes = LUCIDE_ICON_DEFS[name] || [];
+    for (const [tag, attrs] of shapes) {
+        const el = document.createElementNS(svgNs, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, v);
+        }
+        svg.appendChild(el);
+    }
+    return svg;
+}
+
+function setButtonWithIcon(btn, iconName, labelText = '', size = 15, spin = false) {
+    if (!btn) return;
+    btn.textContent = '';
+    btn.appendChild(createLucideIcon(iconName, size, spin ? 'icon-spin' : ''));
+    if (labelText) {
+        const span = document.createElement('span');
+        span.textContent = labelText;
+        btn.appendChild(span);
+    }
+}
+
+function renderFormattedRoleplayText(element, rawText) {
+    if (!element) return;
+    element.textContent = '';
+    const str = String(rawText || '');
+    if (!str) return;
+
+    const parts = str.split(/(\*[^*\n]{1,240}\*)/g);
+    const frag = document.createDocumentFragment();
+    for (const part of parts) {
+        if (!part) continue;
+        if (part.length >= 3 && part.startsWith('*') && part.endsWith('*') && !part.includes('\n')) {
+            const em = document.createElement('em');
+            em.className = 'rp-action';
+            em.textContent = part;
+            frag.appendChild(em);
+        } else {
+            frag.appendChild(document.createTextNode(part));
+        }
+    }
+    element.appendChild(frag);
+}
+
+function setQuickPromptsVisible(visible) {
+    if (heroEmptyState) {
+        heroEmptyState.classList.toggle('hidden', !visible);
+    }
+    if (quickPromptsBar) {
+        quickPromptsBar.classList.toggle('hidden', !visible);
+    }
+    if (messagesContainer) {
+        messagesContainer.classList.toggle('hidden', visible);
+    }
+}
+
+function computeMonogram(name) {
+    const cleaned = String(name || '').replace(/[()«»"']/g, ' ').trim();
+    if (!cleaned) return 'AI';
+    const words = cleaned.split(/\s+/).filter(Boolean);
+    if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+    }
+    return cleaned.slice(0, 2).toUpperCase();
+}
+
+function resizeComposerInput() {
+    if (!promptInput) return;
+    promptInput.style.height = 'auto';
+    const nextHeight = Math.min(150, Math.max(36, promptInput.scrollHeight));
+    promptInput.style.height = `${nextHeight}px`;
+}
+
+if (promptInput) {
+    promptInput.addEventListener('input', resizeComposerInput);
+}
+
+// =============================================================================
+//          1. API KEY (LOCALSTORAGE + СТАТУС В <DETAILS>) И ВКЛАДКИ
 // =============================================================================
 function extractCleanGeminiKey(raw) {
     if (!raw) return '';
@@ -93,6 +238,13 @@ function extractCleanGeminiKey(raw) {
     return trimmed;
 }
 
+function updateApiKeyStatusBadge() {
+    if (!apiKeyStatusBadge) return;
+    const hasKey = Boolean(geminiApiKeyInput && geminiApiKeyInput.value.trim());
+    apiKeyStatusBadge.textContent = hasKey ? 'Ключ задан' : 'Не задан';
+    apiKeyStatusBadge.classList.toggle('is-set', hasKey);
+}
+
 if (geminiApiKeyInput) {
     const rawSaved = localStorage.getItem('tulga_gemini_api_key') || '';
     const cleanedSaved = extractCleanGeminiKey(rawSaved);
@@ -100,6 +252,7 @@ if (geminiApiKeyInput) {
         localStorage.setItem('tulga_gemini_api_key', cleanedSaved);
     }
     if (cleanedSaved) geminiApiKeyInput.value = cleanedSaved;
+    updateApiKeyStatusBadge();
 
     const handleKeySync = () => {
         const cleaned = extractCleanGeminiKey(geminiApiKeyInput.value);
@@ -107,6 +260,7 @@ if (geminiApiKeyInput) {
             geminiApiKeyInput.value = cleaned;
         }
         localStorage.setItem('tulga_gemini_api_key', cleaned);
+        updateApiKeyStatusBadge();
     };
 
     geminiApiKeyInput.addEventListener('input', handleKeySync);
@@ -119,10 +273,10 @@ if (toggleApiKeyBtn && geminiApiKeyInput) {
     toggleApiKeyBtn.addEventListener('click', () => {
         if (geminiApiKeyInput.type === 'password') {
             geminiApiKeyInput.type = 'text';
-            toggleApiKeyBtn.textContent = '🙈';
+            setButtonWithIcon(toggleApiKeyBtn, 'eye-off', '', 15);
         } else {
             geminiApiKeyInput.type = 'password';
-            toggleApiKeyBtn.textContent = '👁️';
+            setButtonWithIcon(toggleApiKeyBtn, 'eye', '', 15);
         }
     });
 }
@@ -136,108 +290,222 @@ ltabButtons.forEach(btn => {
     btn.addEventListener('click', () => switchLeftTab(btn.getAttribute('data-ltab')));
 });
 
-function switchRightTab(tabId) {
-    rtabButtons.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId));
-    rtabContents.forEach(panel => panel.classList.toggle('active', panel.id === tabId));
-    if (tabId === 'agentsTab' && agentTabDot) {
-        agentTabDot.classList.remove('active');
+// =============================================================================
+//          2. ДИНАМИЧЕСКИЙ ТИР (1.5B / 3B) И ВЕСА MULTI-LORA
+// =============================================================================
+function formatTierModelTitle(tier) {
+    if (!tier) return 'Qwen2.5';
+    return `Qwen2.5-${String(tier).toUpperCase()}`;
+}
+
+function getModeMeta(mode) {
+    const tierTitle = formatTierModelTitle(currentModelTier);
+    const tierUpper = currentModelTier ? `QWEN2.5-${String(currentModelTier).toUpperCase()}` : 'DUAL-TIER';
+    const map = {
+        llama_multi_lora: {
+            pill: currentModelTier ? `Multi-LoRA · ${tierTitle}` : 'Dual-Tier Multi-LoRA',
+            header: `MULTI-LORA (${tierUpper})`,
+            badge: currentModelTier ? `Multi-LoRA ${String(currentModelTier).toUpperCase()}` : 'Multi-LoRA',
+            hint: 'Локальный C++ движок llama-server с ML-маршрутизацией GGUF LoRA, q8_0 KV-Cache и кэшированием префикса.'
+        },
+        llama_3b: {
+            pill: 'Multi-LoRA · Qwen2.5-3B',
+            header: 'MULTI-LORA (QWEN2.5-3B)',
+            badge: 'Multi-LoRA 3B',
+            hint: 'Локальный C++ движок Qwen2.5-3B с q8_0 KV-Cache, Flash Attention и горячим переключением LoRA.'
+        },
+        direct_cloud: {
+            pill: 'Cloud API · Gemini Flash',
+            header: 'CLOUD API (GEMINI)',
+            badge: 'Gemini',
+            hint: 'Прямая облачная генерация через Google Gemini Flash.'
+        },
+        direct_qwen: {
+            pill: 'PyTorch · Qwen-0.5B',
+            header: 'LEGACY (QWEN 0.5B)',
+            badge: 'Qwen-0.5B',
+            hint: 'Локальный режим PyTorch Qwen2.5-0.5B.'
+        },
+        cascade: {
+            pill: 'Каскад · Char / Word / Qwen',
+            header: 'КАСКАД (5 АГЕНТОВ)',
+            badge: 'Каскад',
+            hint: 'Демонстрационная поэтапная проверка Char-LM и Word-LM Критиком с перехватом Qwen.'
+        }
+    };
+    return map[mode] || map.llama_multi_lora;
+}
+
+function syncLoraSelectorOptions(adapters) {
+    if (!loraModeSelect) return;
+    const prevValue = loraModeSelect.value || 'auto';
+    const list = Array.isArray(adapters) ? adapters : [];
+
+    const desiredValues = ['auto', ...list, 'base_only'];
+    const currentValues = Array.from(loraModeSelect.options).map(o => o.value);
+    if (desiredValues.join('|') === currentValues.join('|')) {
+        return;
+    }
+
+    loraModeSelect.innerHTML = '';
+    const optAuto = document.createElement('option');
+    optAuto.value = 'auto';
+    optAuto.textContent = 'Авто (ML-роутер интентов)';
+    loraModeSelect.appendChild(optAuto);
+
+    for (const key of list) {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = ADAPTER_OPTION_LABELS[key] || key.replace(/^lora_/, '');
+        loraModeSelect.appendChild(opt);
+    }
+
+    const optBase = document.createElement('option');
+    optBase.value = 'base_only';
+    optBase.textContent = 'Чистая база (0.00 LoRA)';
+    loraModeSelect.appendChild(optBase);
+
+    loraModeSelect.value = desiredValues.includes(prevValue) ? prevValue : 'auto';
+    if (loraRouteTag) {
+        loraRouteTag.textContent = loraModeSelect.value;
     }
 }
 
-rtabButtons.forEach(btn => {
-    btn.addEventListener('click', () => switchRightTab(btn.getAttribute('data-tab')));
-});
-
-// =============================================================================
-//               2. РЕЖИМЫ ГЕНЕРАЦИИ И ВЕСА MULTI-LORA
-// =============================================================================
-const MODE_META = {
-    llama_multi_lora: {
-        pill: '🚀 Multi-LoRA: Qwen2.5-1.5B',
-        header: 'MULTI-LORA (QWEN 1.5B)',
-        badge: 'Multi-LoRA',
-        hint: 'Локальный C++ движок llama-server с горячим переключением 4 GGUF LoRA и кэшированием префикса.'
-    },
-    direct_cloud: {
-        pill: '🧠 Cloud API (Gemini-2.5-Flash)',
-        header: 'CLOUD API (GEMINI)',
-        badge: 'Gemini',
-        hint: 'Прямая облачная генерация через Google Gemini 2.5 Flash.'
-    },
-    direct_qwen: {
-        pill: '⚡ Legacy: Qwen-0.5B (PyTorch)',
-        header: 'LEGACY (QWEN 0.5B)',
-        badge: 'Qwen-0.5B',
-        hint: 'Запасной режим PyTorch 0.5B (для защиты).'
-    },
-    cascade: {
-        pill: '🎓 Каскад: Char-LM ➔ Word-LM ➔ Qwen',
-        header: 'КАСКАД (5 АГЕНТОВ)',
-        badge: 'Каскад',
-        hint: 'Демонстрация поэтапной проверки Char-LM и Word-LM Критиком с перехватом Qwen.'
+function syncTierState(tier, loadedAdapters) {
+    let changed = false;
+    if (tier && tier !== currentModelTier) {
+        currentModelTier = String(tier).toLowerCase();
+        changed = true;
     }
-};
+    if (Array.isArray(loadedAdapters)) {
+        const prevKey = currentLoadedAdapters.join(',');
+        const nextKey = loadedAdapters.join(',');
+        if (prevKey !== nextKey) {
+            currentLoadedAdapters = [...loadedAdapters];
+            changed = true;
+        }
+        syncLoraSelectorOptions(currentLoadedAdapters);
+    }
+
+    if (optLlamaMultiLora && currentModelTier) {
+        optLlamaMultiLora.textContent = `Multi-LoRA (${formatTierModelTitle(currentModelTier)})`;
+    }
+    if (loraBaseModelLabel) {
+        loraBaseModelLabel.textContent = currentModelTier
+            ? `Base Qwen ${currentModelTier.toUpperCase()} (W₀)`
+            : 'Base Qwen (W₀)';
+    }
+    if (tierIndicatorPill && currentModelTier) {
+        tierIndicatorPill.textContent = `QWEN ${currentModelTier.toUpperCase()}`;
+    }
+
+    if (changed) {
+        syncModeUI();
+        updateLoraBars(lastLoraWeights);
+    }
+}
 
 function syncModeUI() {
     const mode = generationModeSelect.value;
-    const meta = MODE_META[mode] || MODE_META.llama_multi_lora;
+    const meta = getModeMeta(mode);
     activeModelPill.textContent = meta.pill;
     headerModeText.textContent = meta.header;
     modeHintText.textContent = meta.hint;
 
     if (loraModeGroup) {
-        loraModeGroup.classList.toggle('hidden', mode !== 'llama_multi_lora');
-    }
-    if (mode === 'cascade') {
-        switchRightTab('agentsTab');
+        loraModeGroup.classList.toggle('hidden', mode !== 'llama_multi_lora' && mode !== 'llama_3b');
     }
 }
 
-generationModeSelect.addEventListener('change', () => {
-    syncModeUI();
-    resetAgentMonitor();
-});
+generationModeSelect.addEventListener('change', syncModeUI);
 
 if (loraModeSelect) {
     loraModeSelect.addEventListener('change', () => {
-        loraRouteTag.textContent = loraModeSelect.value;
+        if (loraRouteTag) loraRouteTag.textContent = loraModeSelect.value;
     });
 }
 
+function formatAdapterDisplayName(key) {
+    return String(key || '').replace(/^lora_/, '');
+}
+
 function updateLoraBars(weights) {
-    const w = weights || {};
-    const items = [
-        { key: 'lora_ru_logic', bar: barRuLogic, val: valRuLogic },
-        { key: 'lora_kz_native', bar: barKzNative, val: valKzNative },
-        { key: 'lora_psyche', bar: barPsyche, val: valPsyche },
-        { key: 'lora_anime_rp', bar: barAnimeRp, val: valAnimeRp }
-    ];
-    for (const item of items) {
-        const num = Number(w[item.key] || 0);
+    lastLoraWeights = (weights && typeof weights === 'object') ? { ...weights } : {};
+    if (!loraBarsList) return;
+
+    const orderedKeys = [...currentLoadedAdapters];
+    for (const k of Object.keys(lastLoraWeights)) {
+        if (!orderedKeys.includes(k)) {
+            orderedKeys.push(k);
+        }
+    }
+
+    loraBarsList.innerHTML = '';
+    if (orderedKeys.length === 0) {
+        const note = document.createElement('div');
+        note.className = 'lora-empty-note';
+        note.textContent = currentModelTier
+            ? 'Чистая базовая модель (0 активных LoRA)'
+            : 'Ожидание инициализации адаптеров…';
+        loraBarsList.appendChild(note);
+        return;
+    }
+
+    for (const key of orderedKeys) {
+        const num = Number(lastLoraWeights[key] || 0);
         const pct = Math.max(0, Math.min(100, num * 100));
-        if (item.bar) item.bar.style.width = `${pct.toFixed(0)}%`;
-        if (item.val) item.val.textContent = num.toFixed(2);
+        const isActive = num > 0.001;
+
+        const row = document.createElement('div');
+        row.className = `lora-row${isActive ? ' is-active' : ''}`;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'lora-name';
+        nameSpan.textContent = formatAdapterDisplayName(key);
+        nameSpan.title = key;
+
+        const barBg = document.createElement('div');
+        barBg.className = 'lora-bar-bg';
+
+        const barFill = document.createElement('div');
+        barFill.className = 'lora-bar-fill fill-mint';
+        barFill.style.width = `${pct.toFixed(0)}%`;
+        barBg.appendChild(barFill);
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'lora-val';
+        valSpan.textContent = num.toFixed(2);
+
+        row.appendChild(nameSpan);
+        row.appendChild(barBg);
+        row.appendChild(valSpan);
+        loraBarsList.appendChild(row);
     }
 }
 
 function formatLoraShortText(weights) {
     if (!weights || typeof weights !== 'object') return '';
-    const map = [
-        ['lora_ru_logic', 'ru'],
-        ['lora_kz_native', 'kz'],
-        ['lora_psyche', 'psyche'],
-        ['lora_anime_rp', 'anime']
-    ];
+    const shortLabels = {
+        lora_ru_acting_3b: 'ru_3b',
+        lora_kz_acting_3b: 'kz_3b',
+        lora_ru_logic: 'ru_logic',
+        lora_kz_native: 'kz',
+        lora_psyche: 'psyche',
+        lora_anime_rp: 'anime'
+    };
     const parts = [];
-    for (const [key, label] of map) {
-        const val = Number(weights[key] || 0);
-        if (val > 0) parts.push(`${label}: ${val.toFixed(2)}`);
+    for (const [key, rawVal] of Object.entries(weights)) {
+        const val = Number(rawVal || 0);
+        if (val > 0) {
+            const label = shortLabels[key] || formatAdapterDisplayName(key);
+            parts.push(`${label}: ${val.toFixed(2)}`);
+        }
     }
     return parts.join(' · ');
 }
 
 // =============================================================================
-//               3. DYNAMIC PERSONA PROFILER И ШАПКА ЧАТА
+//          3. DYNAMIC PERSONA PROFILER, HERO EMPTY STATE И ШАПКА ЧАТА
 // =============================================================================
 function getEffectiveCharacterName() {
     const typed = charNameInput.value.trim();
@@ -249,7 +517,15 @@ function getEffectiveCharacterName() {
 }
 
 function updateChatHeaderMeta() {
-    activeChatCharName.textContent = getEffectiveCharacterName();
+    const charName = getEffectiveCharacterName();
+    activeChatCharName.textContent = charName;
+    if (heroCharTitle) {
+        heroCharTitle.textContent = charName;
+    }
+    if (heroMonogram) {
+        heroMonogram.textContent = computeMonogram(charName);
+    }
+
     const univ = charUniverseInput.value.trim();
     if (univ) {
         activeChatUniverse.textContent = univ;
@@ -313,9 +589,8 @@ async function generatePersonaDossier() {
         return;
     }
 
-    const origText = generateProfileBtn.textContent;
     generateProfileBtn.disabled = true;
-    generateProfileBtn.textContent = '⏳ Генерация досье...';
+    setButtonWithIcon(generateProfileBtn, 'loader', 'Генерация досье…', 15, true);
 
     try {
         const response = await fetch('/api/profile_persona', {
@@ -341,7 +616,7 @@ async function generatePersonaDossier() {
         console.error('Ошибка профилировщика:', err);
     } finally {
         generateProfileBtn.disabled = false;
-        generateProfileBtn.textContent = origText;
+        setButtonWithIcon(generateProfileBtn, 'sparkles', 'Сгенерировать досье', 15, false);
     }
 }
 
@@ -360,7 +635,7 @@ charUniverseInput.addEventListener('keydown', (e) => {
 });
 
 // =============================================================================
-//               4. ПЕРСИСТЕНТНЫЕ ЧАТЫ (SQLITE) И ПАМЯТЬ SLEEP-TIME
+//          4. ПЕРСИСТЕНТНЫЕ ЧАТЫ (SQLITE) И ПАМЯТЬ SLEEP-TIME
 // =============================================================================
 function formatRelativeTime(isoStr) {
     if (!isoStr) return '';
@@ -376,13 +651,16 @@ function formatRelativeTime(isoStr) {
 function resetMemoryPanel() {
     memMoodValue.textContent = 'нейтральный';
     memStageValue.textContent = 'знакомство';
-    memSarcasmBadge.textContent = 'без иронии';
+    memSarcasmBadge.textContent = 'прямой тон';
     memSarcasmBadge.className = 'sarcasm-pill';
     memTrustFill.style.width = '50%';
     memTrustValue.textContent = '50/100';
     memSubtextNote.textContent = 'Диалог только начался.';
     memEpisodesList.innerHTML = '<div class="mem-empty">Пока нет сохраненных эпизодов.</div>';
-    memReflectionsList.innerHTML = '<div class="mem-empty">Рефлексии появятся каждые 10 реплик.</div>';
+    memReflectionsList.innerHTML = '';
+    if (memReflectionsSection) {
+        memReflectionsSection.classList.add('hidden');
+    }
 }
 
 function renderMemoryPanel(memData) {
@@ -414,7 +692,7 @@ function renderMemoryPanel(memData) {
     if (episodes.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'mem-empty';
-        empty.textContent = 'Пока нет значимых эпизодов (тривиальные приветствия пропускаются).';
+        empty.textContent = 'Пока нет значимых эпизодов.';
         memEpisodesList.appendChild(empty);
     } else {
         for (const ep of episodes) {
@@ -453,15 +731,17 @@ function renderMemoryPanel(memData) {
         }
     }
 
-    // Рефлексии
+    // Рефлексии (блок скрыт, пока список пуст)
     memReflectionsList.innerHTML = '';
     const refs = memData.reflections || [];
     if (refs.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'mem-empty';
-        empty.textContent = 'Рефлексии появятся по мере развития диалога (каждые 10 реплик).';
-        memReflectionsList.appendChild(empty);
+        if (memReflectionsSection) {
+            memReflectionsSection.classList.add('hidden');
+        }
     } else {
+        if (memReflectionsSection) {
+            memReflectionsSection.classList.remove('hidden');
+        }
         for (const ref of refs) {
             const card = document.createElement('div');
             card.className = 'reflection-card';
@@ -524,7 +804,7 @@ async function loadChats() {
         if (chats.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'chats-empty';
-            empty.textContent = 'Сохранённых чатов пока нет. Начните диалог или выберите персонажа в «Настройках».';
+            empty.textContent = 'Сохранённых чатов пока нет. Начните диалог или настройте персонажа.';
             chatListContainer.appendChild(empty);
             return;
         }
@@ -542,7 +822,8 @@ async function loadChats() {
 
             const badge = document.createElement('span');
             badge.className = 'chat-mode-badge';
-            badge.textContent = (MODE_META[chat.model_mode] && MODE_META[chat.model_mode].badge) || chat.model_mode || 'Multi-LoRA';
+            const modeMeta = getModeMeta(chat.model_mode);
+            badge.textContent = modeMeta.badge || chat.model_mode || 'Multi-LoRA';
 
             top.appendChild(title);
             top.appendChild(badge);
@@ -553,7 +834,7 @@ async function loadChats() {
 
             const sub = document.createElement('span');
             sub.className = 'chat-item-sub';
-            sub.textContent = `${chat.universe || chat.title || 'Свободный мир'} · ${chat.message_count ?? 0} сообщ.`;
+            sub.textContent = `${chat.universe || chat.title || 'Свободный мир'} · ${chat.message_count ?? 0}`;
 
             const timeSpan = document.createElement('span');
             timeSpan.textContent = formatRelativeTime(chat.updated_at);
@@ -568,7 +849,7 @@ async function loadChats() {
             const cloneBtn = document.createElement('button');
             cloneBtn.type = 'button';
             cloneBtn.className = 'btn-chat-act';
-            cloneBtn.textContent = '📋 Клонировать';
+            setButtonWithIcon(cloneBtn, 'copy', 'Клонировать', 12);
             cloneBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 cloneChat(chat.id);
@@ -577,7 +858,7 @@ async function loadChats() {
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'btn-chat-act danger';
-            delBtn.textContent = '🗑 Удалить';
+            setButtonWithIcon(delBtn, 'trash-2', 'Удалить', 12);
             delBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 deleteChat(chat.id, chat.character_name || chat.title);
@@ -609,21 +890,21 @@ async function openChat(chatId) {
         systemPrompt.value = chat.system_prompt || '';
         personaSelect.value = 'custom';
 
-        if (chat.model_mode && MODE_META[chat.model_mode]) {
-            generationModeSelect.value = chat.model_mode;
+        if (chat.model_mode) {
+            const existsInSelect = Array.from(generationModeSelect.options).some(o => o.value === chat.model_mode);
+            generationModeSelect.value = existsInSelect ? chat.model_mode : 'llama_multi_lora';
             syncModeUI();
         }
         updateChatHeaderMeta();
 
-        // Отрисовка истории сообщений
+        // Отрисовка истории сообщений или Hero Empty State
         messagesContainer.innerHTML = '';
         const msgs = chat.messages || [];
         if (msgs.length === 0) {
-            const sys = document.createElement('div');
-            sys.className = 'msg system-msg';
-            sys.textContent = 'История этого чата пуста. Напишите первую реплику!';
-            messagesContainer.appendChild(sys);
+            setQuickPromptsVisible(true);
+            updateLoraBars({});
         } else {
+            setQuickPromptsVisible(false);
             let lastWeights = null;
             for (const m of msgs) {
                 if (m.role === 'user') {
@@ -644,7 +925,7 @@ async function openChat(chatId) {
                     }
                 }
             }
-            if (lastWeights) updateLoraBars(lastWeights);
+            updateLoraBars(lastWeights || {});
         }
 
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
@@ -658,10 +939,12 @@ async function openChat(chatId) {
 function resetToNewChat(openSettingsTab = true) {
     activeChatId = null;
     if (memoryRefreshTimer) clearTimeout(memoryRefreshTimer);
-    messagesContainer.innerHTML = '<div class="msg system-msg"><div class="msg-content">Новый диалог. Настройте персонажа или введите реплику.</div></div>';
-    tokensInspector.innerHTML = '<span class="inspector-empty">Поток токенов и вероятностей появится здесь...</span>';
+    messagesContainer.innerHTML = '';
+    setQuickPromptsVisible(true);
     updateLoraBars({});
-    resetAgentMonitor();
+    if (loraRouteTag && loraModeSelect) {
+        loraRouteTag.textContent = loraModeSelect.value;
+    }
     resetMemoryPanel();
     updateChatHeaderMeta();
     loadChats();
@@ -705,7 +988,7 @@ cloneActiveChatBtn.addEventListener('click', () => {
 });
 
 // =============================================================================
-//               5. СООБЩЕНИЯ, ТЕЛЕМЕТРИЯ ОТВЕТА И DPO-ФИДБЭК
+//          5. СООБЩЕНИЯ, ТЕЛЕМЕТРИЯ ОТВЕТА И DPO-ФИДБЭК
 // =============================================================================
 function appendUserBubble(text) {
     const msgDiv = document.createElement('div');
@@ -713,7 +996,7 @@ function appendUserBubble(text) {
 
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
-    bubble.textContent = text;
+    renderFormattedRoleplayText(bubble, text);
 
     msgDiv.appendChild(bubble);
     messagesContainer.appendChild(msgDiv);
@@ -727,7 +1010,7 @@ function appendAiBubble(text) {
 
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
-    bubble.textContent = text;
+    renderFormattedRoleplayText(bubble, text);
 
     const footerHost = document.createElement('div');
     msgDiv.appendChild(bubble);
@@ -740,7 +1023,7 @@ function appendAiBubble(text) {
 
 async function applyChosenToChat(chatId, messageId, aiObj, applyBtn) {
     applyBtn.disabled = true;
-    applyBtn.textContent = 'Применение...';
+    applyBtn.textContent = 'Применение…';
     try {
         const resp = await fetch(
             `/api/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/apply_chosen`,
@@ -750,11 +1033,11 @@ async function applyChosenToChat(chatId, messageId, aiObj, applyBtn) {
         const data = await resp.json();
 
         if (data.new_content && aiObj && aiObj.bubble) {
-            aiObj.bubble.textContent = data.new_content;
+            renderFormattedRoleplayText(aiObj.bubble, data.new_content);
             aiObj.bubble.classList.add('flash-highlight');
             setTimeout(() => aiObj.bubble.classList.remove('flash-highlight'), 1000);
         }
-        applyBtn.textContent = '✓ Применено в историю';
+        setButtonWithIcon(applyBtn, 'check', 'Применено в историю', 13);
         applyBtn.classList.add('applied');
         applyBtn.disabled = true;
     } catch (err) {
@@ -775,7 +1058,7 @@ function renderChosenBox(container, aiObj, chatId, messageId, chosenText, applie
     const label = document.createElement('strong');
     label.textContent = 'Эталон (chosen): ';
     const txt = document.createElement('span');
-    txt.textContent = chosenText || 'Пара сохранена в data/experience_dpo.jsonl';
+    renderFormattedRoleplayText(txt, chosenText || 'Пара сохранена в DPO-буфер');
     bodyDiv.appendChild(label);
     bodyDiv.appendChild(txt);
     chosenBox.appendChild(bodyDiv);
@@ -788,7 +1071,7 @@ function renderChosenBox(container, aiObj, chatId, messageId, chosenText, applie
         applyBtn.type = 'button';
         applyBtn.className = 'btn-apply-chosen';
         if (appliedToChat) {
-            applyBtn.textContent = '✓ Применено в историю';
+            setButtonWithIcon(applyBtn, 'check', 'Применено в историю', 13);
             applyBtn.classList.add('applied');
             applyBtn.disabled = true;
         } else {
@@ -802,6 +1085,11 @@ function renderChosenBox(container, aiObj, chatId, messageId, chosenText, applie
     }
 
     container.appendChild(chosenBox);
+}
+
+function setDpoButtonContent(btn, kind, labelText = '') {
+    const iconName = kind === 'up' ? 'thumbs-up' : kind === 'saved' ? 'check' : 'thumbs-down';
+    setButtonWithIcon(btn, iconName, labelText, 13.5);
 }
 
 async function submitDpoFeedback(payload, upBtn, downBtn, statusContainer, aiObj) {
@@ -822,15 +1110,15 @@ async function submitDpoFeedback(payload, upBtn, downBtn, statusContainer, aiObj
 
         if (payload.rating === 'up') {
             upBtn.classList.add('voted-up');
-            upBtn.textContent = '👍 Одобрено';
+            setDpoButtonContent(upBtn, 'up', 'Одобрено');
             downBtn.classList.remove('voted-down');
-            downBtn.textContent = '👎 Исправить';
+            setDpoButtonContent(downBtn, 'down', 'Исправить');
             downBtn.disabled = false;
         } else {
             downBtn.classList.add('voted-down');
-            downBtn.textContent = '👎 Сохранено в DPO ✓';
+            setDpoButtonContent(downBtn, 'saved', 'Сохранено в DPO');
             upBtn.classList.remove('voted-up');
-            upBtn.textContent = '👍';
+            setDpoButtonContent(upBtn, 'up', '');
             upBtn.disabled = false;
             downBtn.disabled = false;
             if (statusContainer) {
@@ -895,14 +1183,14 @@ function renderMessageFooter(aiObj, info) {
 
         const upBtn = document.createElement('button');
         upBtn.type = 'button';
-        upBtn.className = 'btn-dpo';
-        upBtn.textContent = '👍';
+        upBtn.className = 'btn-dpo btn-dpo-up';
+        setDpoButtonContent(upBtn, 'up', '');
         upBtn.title = 'Хороший ответ';
 
         const downBtn = document.createElement('button');
         downBtn.type = 'button';
-        downBtn.className = 'btn-dpo';
-        downBtn.textContent = '👎 Исправить';
+        downBtn.className = 'btn-dpo btn-dpo-down';
+        setDpoButtonContent(downBtn, 'down', 'Исправить');
         downBtn.title = 'Сформировать эталон и сохранить DPO-пару';
 
         const fixWrap = document.createElement('div');
@@ -924,15 +1212,14 @@ function renderMessageFooter(aiObj, info) {
         fixRow.appendChild(saveBtn);
         fixWrap.appendChild(fixRow);
 
-        // Восстановление персистентного DPO-фидбэка из SQLite при открытии чата
         const fb = info.dpoFeedback || null;
         if (fb && fb.rating === 'up') {
             upBtn.classList.add('voted-up');
-            upBtn.textContent = '👍 Одобрено';
+            setDpoButtonContent(upBtn, 'up', 'Одобрено');
             upBtn.disabled = true;
         } else if (fb && fb.rating === 'down') {
             downBtn.classList.add('voted-down');
-            downBtn.textContent = '👎 Сохранено в DPO ✓';
+            setDpoButtonContent(downBtn, 'saved', 'Сохранено в DPO');
             if (fb.hint) hintInput.value = fb.hint;
             if (fb.chosen_text) {
                 fixWrap.classList.remove('hidden');
@@ -977,7 +1264,7 @@ function renderMessageFooter(aiObj, info) {
 
         saveBtn.addEventListener('click', async () => {
             saveBtn.disabled = true;
-            saveBtn.textContent = 'Сохранение...';
+            saveBtn.textContent = 'Сохранение…';
             const ok = await submitDpoFeedback({
                 chat_id: info.chatId,
                 message_id: info.messageId,
@@ -1005,7 +1292,7 @@ function renderMessageFooter(aiObj, info) {
 }
 
 // =============================================================================
-//               6. ОТПРАВКА СООБЩЕНИЯ (AUTO-CREATE CHAT + SSE)
+//          6. ОТПРАВКА СООБЩЕНИЯ (AUTO-CREATE CHAT + SSE)
 // =============================================================================
 document.querySelectorAll('.quick-chip').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1023,7 +1310,7 @@ promptInput.addEventListener('keydown', (e) => {
         sendPrompt();
     }
 });
-sendBtn.onclick = sendPrompt;
+sendBtn.addEventListener('click', sendPrompt);
 
 async function ensureActiveChat(selectedMode) {
     if (activeChatId) return activeChatId;
@@ -1058,7 +1345,8 @@ async function sendPrompt() {
     const selectedMode = generationModeSelect.value;
     const selectedLoraMode = loraModeSelect ? loraModeSelect.value : 'auto';
 
-    // Удаляем стартовый системный баннер при первой реплике
+    // Скрываем Hero Empty State и показываем ленту сообщений
+    setQuickPromptsVisible(false);
     const firstSys = messagesContainer.querySelector('.system-msg');
     if (firstSys && messagesContainer.children.length === 1) {
         firstSys.remove();
@@ -1066,22 +1354,13 @@ async function sendPrompt() {
 
     appendUserBubble(text);
     promptInput.value = '';
+    resizeComposerInput();
     sendBtn.disabled = true;
 
     const aiObj = appendAiBubble('');
-    tokensInspector.innerHTML = '';
 
-    if (selectedMode === 'cascade') {
-        resetAgentMonitor();
-        cascadeLogList.innerHTML = '';
-        if (pipelineStatePill) {
-            pipelineStatePill.textContent = 'В работе...';
-            pipelineStatePill.className = 'pipeline-state-pill running';
-        }
-        if (agentTabDot) agentTabDot.classList.add('active');
-    }
-
-    let streamState = {
+    const streamState = {
+        rawText: '',
         loraWeights: {},
         finalModel: '',
         ttftMs: 0,
@@ -1136,15 +1415,11 @@ async function sendPrompt() {
             }
         }
     } catch (err) {
-        if (!aiObj.bubble.textContent) {
-            aiObj.bubble.textContent = `Не удалось получить ответ от сервера (${err.message}).`;
+        if (!streamState.rawText) {
+            renderFormattedRoleplayText(aiObj.bubble, `Не удалось получить ответ от сервера (${err.message}).`);
         }
     } finally {
         sendBtn.disabled = false;
-        if (pipelineStatePill && selectedMode === 'cascade') {
-            pipelineStatePill.textContent = 'Готово ✓';
-            pipelineStatePill.className = 'pipeline-state-pill done';
-        }
         if (streamState.chatId) {
             loadChats();
             scheduleMemoryRefresh(streamState.chatId);
@@ -1154,6 +1429,15 @@ async function sendPrompt() {
 
 function handleSSEEvent(data, aiObj, streamState) {
     if (data.event === 'lora_routed') {
+        if (data.active_model_tier || Array.isArray(data.loaded_adapters)) {
+            syncTierState(data.active_model_tier, data.loaded_adapters);
+        }
+        if (loraRouteTag) {
+            const selVal = loraModeSelect ? loraModeSelect.value : 'auto';
+            loraRouteTag.textContent = (selVal === 'auto' && data.router_intent)
+                ? `auto · ${data.router_intent}`
+                : selVal;
+        }
         if (data.lora_weights) {
             streamState.loraWeights = data.lora_weights;
             updateLoraBars(data.lora_weights);
@@ -1162,7 +1446,8 @@ function handleSSEEvent(data, aiObj, streamState) {
     }
 
     if ((data.event === 'token' || data.event === undefined) && typeof data.token === 'string' && data.token.length > 0 && !data.done) {
-        aiObj.bubble.textContent += data.token;
+        streamState.rawText += data.token;
+        renderFormattedRoleplayText(aiObj.bubble, streamState.rawText);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
         if (data.tokens_per_sec !== undefined) {
@@ -1176,39 +1461,13 @@ function handleSSEEvent(data, aiObj, streamState) {
         if (data.lora_weights) {
             streamState.loraWeights = data.lora_weights;
         }
-
-        const chip = document.createElement('span');
-        chip.className = 'token-chip';
-        chip.textContent = data.token.replace(/ /g, '␣').replace(/\n/g, '↵');
-        if (data.prob !== undefined) {
-            const prob = document.createElement('span');
-            prob.textContent = data.prob;
-            chip.appendChild(prob);
-        }
-        tokensInspector.appendChild(chip);
-        tokensInspector.scrollTop = tokensInspector.scrollHeight;
         return;
     }
 
-    if (data.event === 'agent_start') {
-        setAgentState(data.agent_id, 'running', 'В работе...', data.text);
-    } else if (data.event === 'agent_done') {
-        let subText = data.text;
-        if (data.agent_id === 1 && data.data) {
-            subText = `${data.data.lang} · ${data.data.intent_title} · ${data.data.tone}`;
+    if (data.event === 'done' || data.done) {
+        if (data.active_model_tier || Array.isArray(data.loaded_adapters)) {
+            syncTierState(data.active_model_tier, data.loaded_adapters);
         }
-        setAgentState(data.agent_id, 'success', 'Готово ✓', subText);
-    } else if (data.event === 'critic_verdict') {
-        updateCriticDisplay(data);
-        setAgentState(
-            4,
-            data.passed ? 'success' : 'rejected',
-            data.passed ? `Одобрено (${data.score}%)` : `Брак (${data.score}%)`,
-            data.summary
-        );
-    } else if (data.event === 'cascade_log') {
-        appendCascadeEntry(data);
-    } else if (data.event === 'done' || data.done) {
         if (data.tokens_per_sec !== undefined) {
             streamState.tps = data.tokens_per_sec;
             tpsValue.innerHTML = `${data.tokens_per_sec} <small>t/s</small>`;
@@ -1221,10 +1480,11 @@ function handleSSEEvent(data, aiObj, streamState) {
             streamState.loraWeights = data.lora_weights;
             updateLoraBars(data.lora_weights);
         }
+        const meta = getModeMeta(generationModeSelect.value);
         renderMessageFooter(aiObj, {
             chatId: data.chat_id || streamState.chatId,
             messageId: data.message_id || null,
-            modelUsed: data.final_model || (MODE_META[generationModeSelect.value] && MODE_META[generationModeSelect.value].badge) || '',
+            modelUsed: data.final_model || meta.badge || '',
             loraWeights: streamState.loraWeights,
             ttftMs: streamState.ttftMs,
             tps: streamState.tps
@@ -1233,19 +1493,17 @@ function handleSSEEvent(data, aiObj, streamState) {
 }
 
 // =============================================================================
-//               7. МОНИТОРИНГ VRAM И ЛОГИ КАСКАДА
+//          7. МОНИТОРИНГ VRAM И АКТИВНОГО ТИРА (/api/device)
 // =============================================================================
-const vramFill = document.getElementById('vramFill');
-const vramText = document.getElementById('vramText');
-const vramDevice = document.getElementById('vramDevice');
-const vramDeviceName = document.getElementById('vramDeviceName');
-const headerDevice = document.getElementById('headerDevice');
-
 async function updateDeviceInfo() {
     try {
         const response = await fetch('/api/device');
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const info = await response.json();
+
+        if (info.active_model_tier || Array.isArray(info.loaded_adapters)) {
+            syncTierState(info.active_model_tier, info.loaded_adapters);
+        }
 
         if (info.device === 'cpu') {
             vramDeviceName.textContent = 'CPU';
@@ -1263,89 +1521,19 @@ async function updateDeviceInfo() {
         vramText.textContent = `${info.vram_used_gb.toFixed(2)} GB / ${info.vram_total_gb.toFixed(2)} GB`;
         vramDevice.textContent = `${percent.toFixed(0)}%`;
         vramFill.style.width = `${percent.toFixed(1)}%`;
-        vramFill.className = 'progress-bar-fill' + (percent > 85 ? ' danger' : percent > 65 ? ' warn' : '');
+        vramFill.className = 'progress-bar-fill' + (percent > 85 ? ' danger' : percent > 70 ? ' warn' : '');
     } catch (err) {
         headerDevice.textContent = 'OFFLINE';
     }
 }
 
-function resetAgentMonitor() {
-    const defaultSubs = [
-        '',
-        'Язык (RU/KZ) · Интент · Тон',
-        'Обогащение системного промпта',
-        'Синтез ответа нейросетью',
-        'Проверка 5 метрик качества',
-        'Форматирование и отдача'
-    ];
-
-    for (let i = 1; i <= 5; i++) {
-        const card = document.getElementById(`agentCard${i}`);
-        const status = document.getElementById(`agentStatus${i}`);
-        const sub = document.getElementById(`agentSub${i}`);
-        if (card) card.className = 'agent-vitem';
-        if (status) status.textContent = 'Ожидание';
-        if (sub) sub.textContent = defaultSubs[i];
-    }
-
-    if (pipelineStatePill) {
-        pipelineStatePill.textContent = 'Ожидание';
-        pipelineStatePill.className = 'pipeline-state-pill';
-    }
-
-    criticScorePill.textContent = '— %';
-    criticScorePill.className = 'critic-score-pill';
-    criticSummaryText.textContent = 'Ожидание каскадной проверки...';
-    valCoherence.textContent = '—';
-    valLength.textContent = '—';
-    valBoundary.textContent = '—';
-    valAlphabet.textContent = '—';
-    valConfidence.textContent = '—';
-
-    cascadeLogList.innerHTML = '<div class="cascade-entry info">Готов к логированию шагов каскада (Char-LM ➔ Word-LM ➔ Qwen).</div>';
-}
-
-function setAgentState(agentId, state, statusText, subText = null) {
-    const card = document.getElementById(`agentCard${agentId}`);
-    const status = document.getElementById(`agentStatus${agentId}`);
-    const sub = document.getElementById(`agentSub${agentId}`);
-    if (!card) return;
-
-    card.className = `agent-vitem ${state}`;
-    if (statusText && status) status.textContent = statusText;
-    if (subText && sub) sub.textContent = subText;
-}
-
-function updateCriticDisplay(data) {
-    const score = data.score ?? 0;
-    const passed = Boolean(data.passed);
-
-    criticScorePill.textContent = `${score}% ${passed ? '✓ ОДОБРЕНО' : '✗ БРАК'}`;
-    criticScorePill.className = `critic-score-pill ${passed ? 'passed' : 'rejected'}`;
-    criticSummaryText.textContent = data.summary || '';
-
-    if (data.metrics) {
-        valCoherence.textContent = `${data.metrics.coherence ?? 0}%`;
-        valLength.textContent = `${data.metrics.length ?? 0}%`;
-        valBoundary.textContent = `${data.metrics.boundary ?? 0}%`;
-        valAlphabet.textContent = `${data.metrics.alphabet ?? 0}%`;
-        valConfidence.textContent = `${data.metrics.confidence ?? 0}%`;
-    }
-}
-
-function appendCascadeEntry(data) {
-    const timeStr = new Date().toLocaleTimeString('ru-RU', { hour12: false });
-    const entry = document.createElement('div');
-    entry.className = `cascade-entry ${data.status || 'info'}`;
-    entry.textContent = `[${timeStr}] ${data.text || ''}`;
-    cascadeLogList.appendChild(entry);
-    cascadeLogList.scrollTop = cascadeLogList.scrollHeight;
-}
-
 // =============================================================================
-//               8. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
+//          8. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
 // =============================================================================
+setQuickPromptsVisible(true);
 syncModeUI();
+updateChatHeaderMeta();
+updateLoraBars({});
 loadPersonaTemplates();
 loadChats();
 updateDeviceInfo();
